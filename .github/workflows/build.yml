@@ -1,0 +1,23 @@
+name: Build MCA 1.15.2
+on:
+  push:
+    paths:
+      - 'MCA-1.15.2-port.zip'
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '8'
+      - run: unzip -q MCA-1.15.2-port.zip
+      - run: bash gradlew build --no-daemon --stacktrace
+        working-directory: mca-port
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MCA-1.15.2-JAR
+          path: mca-port/build/libs/*.jar
+          if-no-files-found: error
