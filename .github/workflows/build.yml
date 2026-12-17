@@ -2,22 +2,35 @@ name: Build MCA 1.15.2
 on:
   push:
     paths:
-      - 'MCA-1.15.2-port.zip'
+      - 'MCA-1.15.2*.zip'
+      - '.github/workflows/build.yml'
   workflow_dispatch:
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '8'
-      - run: unzip -q MCA-1.15.2-port.zip
-      - run: bash gradlew build --no-daemon --stacktrace
-        working-directory: mca-port
+      - name: Extract corrected archive
+        run: |
+          archive="MCA-1.15.2-corrigido.zip"
+          if [ ! -f "$archive" ]; then archive="MCA-1.15.2-port.zip"; fi
+          echo "Archive: $archive"
+          sha256sum "$archive"
+          mkdir -p isolated-build
+          unzip -q "$archive" -d isolated-build
+          project=$(find isolated-build -name gradlew -type f -print -quit)
+          test -n "$project"
+          echo "PROJECT_DIR=$(dirname "$project")" >> "$GITHUB_ENV"
+      - name: Compile
+        run: |
+          cd "$PROJECT_DIR"
+          bash gradlew clean build --no-daemon --stacktrace
       - uses: actions/upload-artifact@v4
         with:
           name: MCA-1.15.2-JAR
-          path: mca-port/build/libs/*.jar
+          path: isolated-build/**/build/libs/*.jar
           if-no-files-found: error
